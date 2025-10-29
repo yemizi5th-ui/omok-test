@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오목 게임</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+
+        .game-container {
+            background: #8B4513;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .current-player {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 20px;
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .reset-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .reset-btn:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255,107,107,0.4);
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(15, 30px);
+            grid-template-rows: repeat(15, 30px);
+            gap: 1px;
+            background: #654321;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+        }
+
+        .cell {
+            width: 30px;
+            height: 30px;
+            background: #DEB887;
+            border: 1px solid #8B4513;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .cell:hover {
+            background: #F4A460;
+        }
+
+        .cell.black {
+            background: #DEB887;
+            border: 1px solid #8B4513;
+        }
+
+        .cell.white {
+            background: #DEB887;
+            border: 1px solid #8B4513;
+        }
+
+        .cell.black::after {
+            content: '';
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #404040 0%, #000000 100%);
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.1), 0 2px 6px rgba(0,0,0,0.5);
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+        }
+
+        .cell.white::after {
+            content: '';
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 0%, #e0e0e0 100%);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.3);
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+        }
+
+        .winning-line {
+            position: absolute;
+            background: #ff0000;
+            z-index: 10;
+            box-shadow: 0 0 10px #ff0000;
+            transform-origin: top left;
+        }
+
+        .winning-line.horizontal {
+            height: 3px;
+            width: 100%;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+        }
+
+        .winning-line.vertical {
+            width: 3px;
+            height: 100%;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+        }
+
+        .winning-line.diagonal-right {
+            width: 3px;
+            height: 141%;
+            left: 0;
+            top: 0;
+            transform: translate(-50%, -50%) rotate(45deg);
+        }
+
+        .winning-line.diagonal-left {
+            width: 3px;
+            height: 141%;
+            left: 0;
+            top: 0;
+            transform: translate(-50%, -50%) rotate(-45deg);
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        .game-over button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .game-over button:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .board {
+                grid-template-columns: repeat(15, 20px);
+                grid-template-rows: repeat(15, 20px);
+            }
+            
+            .cell {
+                width: 20px;
+                height: 20px;
+            }
+            
+            .cell.black::after,
+            .cell.white::after {
+                width: 16px;
+                height: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>🎯 오목 게임</h1>
+    
+    <div class="game-container">
+        <div class="game-info">
+            <div class="current-player">
+                현재 플레이어: <span id="current-player">⚫ 흑돌</span>
+            </div>
+            <button class="reset-btn" onclick="resetGame()">🔄 새 게임</button>
+        </div>
+        
+        <div class="board" id="board"></div>
+    </div>
+
+    <script>
+        class OmokGame {
+            constructor() {
+                this.board = Array(15).fill().map(() => Array(15).fill(null));
+                this.currentPlayer = 'black';
+                this.gameOver = false;
+                this.boardElement = document.getElementById('board');
+                this.currentPlayerElement = document.getElementById('current-player');
+                
+                this.createBoard();
+                this.updateCurrentPlayer();
+            }
+
+            createBoard() {
+                this.boardElement.innerHTML = '';
+                
+                for (let row = 0; row < 15; row++) {
+                    for (let col = 0; col < 15; col++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'cell';
+                        cell.dataset.row = row;
+                        cell.dataset.col = col;
+                        cell.addEventListener('click', () => this.makeMove(row, col));
+                        this.boardElement.appendChild(cell);
+                    }
+                }
+            }
+
+            makeMove(row, col) {
+                if (this.gameOver || this.board[row][col] !== null) {
+                    return;
+                }
+
+                this.board[row][col] = this.currentPlayer;
+                this.updateBoard();
+                
+                if (this.checkWin(row, col)) {
+                    this.gameOver = true;
+                    this.showGameOver();
+                    return;
+                }
+
+                this.currentPlayer = this.currentPlayer === 'black' ? 'white' : 'black';
+                this.updateCurrentPlayer();
+            }
+
+            updateBoard() {
+                for (let row = 0; row < 15; row++) {
+                    for (let col = 0; col < 15; col++) {
+                        const cell = this.boardElement.children[row * 15 + col];
+                        cell.className = 'cell';
+                        
+                        if (this.board[row][col] === 'black') {
+                            cell.classList.add('black');
+                        } else if (this.board[row][col] === 'white') {
+                            cell.classList.add('white');
+                        }
+                    }
+                }
+            }
+
+            checkWin(row, col) {
+                const directions = [
+                    [0, 1],   // 가로
+                    [1, 0],   // 세로
+                    [1, 1],   // 대각선 \
+                    [1, -1]   // 대각선 /
+                ];
+
+                for (let [dx, dy] of directions) {
+                    let count = 1;
+                    let winningCells = [{row, col}];
+
+                    // 양방향으로 체크
+                    for (let direction of [-1, 1]) {
+                        let r = row + dx * direction;
+                        let c = col + dy * direction;
+                        
+                        while (r >= 0 && r < 15 && c >= 0 && c < 15 && 
+                               this.board[r][c] === this.currentPlayer) {
+                            count++;
+                            winningCells.push({row: r, col: c});
+                            r += dx * direction;
+                            c += dy * direction;
+                        }
+                    }
+
+                    if (count >= 5) {
+                        this.highlightWinningLine(winningCells, dx, dy);
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            highlightWinningLine(winningCells, dx, dy) {
+                // 승리한 돌들에 빨간 선 표시
+                winningCells.forEach(({row, col}) => {
+                    const cell = this.boardElement.children[row * 15 + col];
+                    const line = document.createElement('div');
+                    line.className = 'winning-line';
+                    
+                    if (dx === 0) {
+                        line.classList.add('horizontal');
+                    } else if (dy === 0) {
+                        line.classList.add('vertical');
+                    } else if (dx === 1 && dy === 1) {
+                        line.classList.add('diagonal-right');
+                    } else if (dx === 1 && dy === -1) {
+                        line.classList.add('diagonal-left');
+                    }
+                    
+                    cell.appendChild(line);
+                });
+            }
+
+            updateCurrentPlayer() {
+                const playerText = this.currentPlayer === 'black' ? '⚫ 흑돌' : '⚪ 백돌';
+                this.currentPlayerElement.textContent = playerText;
+            }
+
+            showGameOver() {
+                const winner = this.currentPlayer === 'black' ? '⚫ 흑돌' : '⚪ 백돌';
+                const gameOverDiv = document.createElement('div');
+                gameOverDiv.className = 'game-over';
+                gameOverDiv.innerHTML = `
+                    <div>🎉 게임 종료!</div>
+                    <div>${winner} 승리!</div>
+                    <button onclick="resetGame()">새 게임 시작</button>
+                `;
+                document.body.appendChild(gameOverDiv);
+            }
+
+            reset() {
+                this.board = Array(15).fill().map(() => Array(15).fill(null));
+                this.currentPlayer = 'black';
+                this.gameOver = false;
+                this.createBoard();
+                this.updateCurrentPlayer();
+                
+                // 게임 오버 메시지 제거
+                const gameOverDiv = document.querySelector('.game-over');
+                if (gameOverDiv) {
+                    gameOverDiv.remove();
+                }
+            }
+        }
+
+        let game = new OmokGame();
+
+        function resetGame() {
+            game.reset();
+        }
+
+        // 키보드 단축키
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'r' || e.key === 'R') {
+                resetGame();
+            }
+        });
+    </script>
+</body>
+</html>
